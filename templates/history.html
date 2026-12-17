@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>予約履歴 | 八王子市中央図書館 自習室アプリ</title>
+  <style>
+    body { margin: 0; background: #eef2f7; color: #222222; font-family: sans-serif; }
+    header { background: #0d47a1; color: white; padding: 16px 20px; }
+    header a { color: white; text-decoration: none; }
+    header nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    main { max-width: 820px; margin: 32px auto; padding: 0 16px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 2px 8px #0002; padding: 24px; margin-bottom: 20px; }
+    h1, h2 { color: #0d47a1; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #e3f2fd; text-align: left; }
+    th { background: #e3f2fd; }
+    button { padding: 8px 14px; border: 0; border-radius: 5px; background: #0d47a1; color: white; cursor: pointer; }
+    .cancel { background: #b71c1c; }
+    .errors { padding: 12px 16px; background: #fdecea; color: #b71c1c; }
+    .message { padding: 12px 16px; background: #e8f5e9; color: #1b5e20; }
+    .empty { color: #222222; }
+    @media (max-width: 620px) {
+      .table-wrap { overflow-x: auto; }
+      table { min-width: 540px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('home.home') }}"><strong>八王子市中央図書館 自習室アプリ</strong></a>
+    <nav aria-label="メインメニュー">
+      <a href="{{ url_for('home.home') }}">ホーム</a>
+      <a href="{{ url_for('seats.seats_page') }}">空席</a>
+      <a href="{{ url_for('crowd.crowd_page') }}">混雑</a>
+      <a href="{{ url_for('books.search') }}">検索</a>
+      <a href="{{ url_for('map.floor_map') }}">マップ</a>
+      <a href="{{ url_for('wifi.wifi') }}">Wi-Fi</a>
+      {% if session.get('user') %}
+        <span>{{ session['user']['name'] }}さん</span>
+        <a href="{{ url_for('reservation.history') }}">予約履歴</a>
+        <a href="{{ url_for('study.study_page') }}">学習記録</a>
+        <a href="{{ url_for('profile.profile') }}">プロフィール</a>
+        <a href="{{ url_for('login.logout') }}">ログアウト</a>
+      {% else %}
+        <a href="{{ url_for('login.login') }}">ログイン</a>
+        <a href="{{ url_for('register.register') }}">登録</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% if errors %}
+      <div class="errors" role="alert">
+        <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    {% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}
+
+    {% if confirm_cancel %}
+      <section class="card">
+        <h1>予約取消の確認</h1>
+        <p>本当にこの予約を取り消しますか？</p>
+        <p>{{ confirm_cancel.date }} {{ confirm_cancel.start }}〜{{ confirm_cancel.end }} ／ 席 {{ confirm_cancel.seat_id }}</p>
+        <form method="post" action="{{ url_for('reservation.history') }}">
+          <input type="hidden" name="reservation_id" value="{{ confirm_cancel.reservation_id }}">
+          <button class="cancel" type="submit" name="action" value="cancel">取り消す</button>
+          <button type="submit" name="action" value="cancel_back">戻る</button>
+        </form>
+      </section>
+    {% else %}
+      <section class="card">
+        <h1>これからの予約</h1>
+        {% if upcoming %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>予約番号</th><th>席</th><th>日付</th><th>時間</th><th>操作</th></tr></thead>
+              <tbody>
+                {% for reservation in upcoming %}
+                  <tr>
+                    <td>{{ reservation.reservation_id }}</td>
+                    <td>{{ reservation.seat_id }}</td>
+                    <td>{{ reservation.date }}</td>
+                    <td>{{ reservation.start }}〜{{ reservation.end }}</td>
+                    <td>
+                      <form method="post" action="{{ url_for('reservation.history') }}">
+                        <input type="hidden" name="reservation_id" value="{{ reservation.reservation_id }}">
+                        <button class="cancel" type="submit" name="action" value="cancel_confirm">取り消す</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty">これからの予約はありません。</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>過去の予約</h2>
+        {% if past %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>予約番号</th><th>席</th><th>日付</th><th>時間</th><th>状態</th></tr></thead>
+              <tbody>
+                {% for reservation in past %}
+                  <tr>
+                    <td>{{ reservation.reservation_id }}</td>
+                    <td>{{ reservation.seat_id }}</td>
+                    <td>{{ reservation.date }}</td>
+                    <td>{{ reservation.start }}〜{{ reservation.end }}</td>
+                    <td>利用終了</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty">過去の予約はありません。</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>取消済みの予約</h2>
+        {% if cancelled %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>予約番号</th><th>席</th><th>日付</th><th>時間</th><th>状態</th></tr></thead>
+              <tbody>
+                {% for reservation in cancelled %}
+                  <tr>
+                    <td>{{ reservation.reservation_id }}</td>
+                    <td>{{ reservation.seat_id }}</td>
+                    <td>{{ reservation.date }}</td>
+                    <td>{{ reservation.start }}〜{{ reservation.end }}</td>
+                    <td>取消済み</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty">取消済みの予約はありません。</p>
+        {% endif %}
+      </section>
+    {% endif %}
+    <p><a href="{{ url_for('reservation.reserve') }}">席を予約する</a></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>席の予約 | 八王子市中央図書館 自習室アプリ</title>
+  <style>
+    body { margin: 0; background: #eef2f7; color: #222222; font-family: sans-serif; }
+    header { background: #0d47a1; color: white; padding: 16px 20px; }
+    header a { color: white; text-decoration: none; }
+    header nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    main { max-width: 760px; margin: 32px auto; padding: 0 16px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 2px 8px #0002; padding: 24px; }
+    h1 { color: #0d47a1; }
+    label { display: inline-block; margin: 8px 12px 8px 0; }
+    input, select { box-sizing: border-box; padding: 9px; margin-top: 5px; }
+    button { margin: 10px 8px 0 0; padding: 10px 16px; border: 0; border-radius: 5px; background: #0d47a1; color: white; cursor: pointer; }
+    .errors { padding: 12px 16px; background: #fdecea; color: #b71c1c; }
+    .message { padding: 12px 16px; background: #e8f5e9; color: #1b5e20; }
+    .seat-list { margin-top: 20px; }
+    a { color: #0d47a1; }
+    @media (max-width: 520px) {
+      input[type="date"], input[type="time"], select { width: 100%; }
+      label { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('home.home') }}"><strong>八王子市中央図書館 自習室アプリ</strong></a>
+    <nav aria-label="メインメニュー">
+      <a href="{{ url_for('home.home') }}">ホーム</a>
+      <a href="{{ url_for('seats.seats_page') }}">空席</a>
+      <a href="{{ url_for('crowd.crowd_page') }}">混雑</a>
+      <a href="{{ url_for('books.search') }}">検索</a>
+      <a href="{{ url_for('map.floor_map') }}">マップ</a>
+      <a href="{{ url_for('wifi.wifi') }}">Wi-Fi</a>
+      {% if session.get('user') %}
+        <span>{{ session['user']['name'] }}さん</span>
+        <a href="{{ url_for('reservation.history') }}">予約履歴</a>
+        <a href="{{ url_for('study.study_page') }}">学習記録</a>
+        <a href="{{ url_for('profile.profile') }}">プロフィール</a>
+        <a href="{{ url_for('login.logout') }}">ログアウト</a>
+      {% else %}
+        <a href="{{ url_for('login.login') }}">ログイン</a>
+        <a href="{{ url_for('register.register') }}">登録</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    <section class="card">
+      <h1>{% if step == "confirm" %}予約内容の確認{% else %}席の予約{% endif %}</h1>
+      {% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}
+      {% if errors %}
+        <div class="errors" role="alert">
+          <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+
+      {% if step == "confirm" %}
+        <p>次の内容で予約します。内容を確認してください。</p>
+        <dl>
+          <dt>席</dt><dd>{{ reservation.seat_id }}</dd>
+          <dt>日付</dt><dd>{{ reservation.date }}</dd>
+          <dt>時間</dt><dd>{{ reservation.start }}〜{{ reservation.end }}</dd>
+        </dl>
+        <form method="post" action="{{ url_for('reservation.reserve') }}">
+          <input type="hidden" name="date" value="{{ reservation.date }}">
+          <input type="hidden" name="start" value="{{ reservation.start }}">
+          <input type="hidden" name="end" value="{{ reservation.end }}">
+          <input type="hidden" name="seat_id" value="{{ reservation.seat_id }}">
+          <button type="submit" name="action" value="reserve">この内容で予約する</button>
+          <button type="submit" name="action" value="back">戻る</button>
+        </form>
+      {% else %}
+        <p>利用する日付と時間を選んで、空席を確認してください。</p>
+        <form method="get" action="{{ url_for('reservation.reserve') }}">
+          <label for="date">日付
+            <input id="date" type="date" name="date" value="{{ reservation.date }}" required>
+          </label>
+          <label for="start">開始
+            <input id="start" type="time" name="start" value="{{ reservation.start }}" required>
+          </label>
+          <label for="end">終了
+            <input id="end" type="time" name="end" value="{{ reservation.end }}" required>
+          </label>
+          {% if selected_seat_id %}
+            <input type="hidden" name="seat_id" value="{{ selected_seat_id }}">
+          {% endif %}
+          <button type="submit">この時間で空席を確認</button>
+        </form>
+
+        <div class="seat-list">
+          {% if available_seats %}
+            <form method="post" action="{{ url_for('reservation.reserve') }}">
+              <input type="hidden" name="date" value="{{ reservation.date }}">
+              <input type="hidden" name="start" value="{{ reservation.start }}">
+              <input type="hidden" name="end" value="{{ reservation.end }}">
+              <label for="seat_id">席
+                <select id="seat_id" name="seat_id" required>
+                  <option value="">席を選択してください</option>
+                  {% for seat in available_seats %}
+                    {% if not seat.reserved %}
+                      <option value="{{ seat.seat_id }}" {% if seat.seat_id == selected_seat_id %}selected{% endif %}>
+                        {{ seat.seat_id }}（エリア{{ seat.area }}・コンセント{{ 'あり' if seat.outlet else 'なし' }}）
+                      </option>
+                    {% endif %}
+                  {% endfor %}
+                </select>
+              </label>
+              <button type="submit" name="action" value="confirm">確認へ</button>
+            </form>
+          {% elif not errors %}
+            <p>指定した時間に予約できる席はありません。</p>
+          {% endif %}
+        </div>
+      {% endif %}
+      <p><a href="{{ url_for('seats.seats_page') }}">空席情報へ戻る</a></p>
+    </section>
+  </main>
+</body>
+</html>
