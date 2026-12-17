@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} | 八王子市中央図書館 自習室アプリ</title>
+  <style>
+    body { margin: 0; background: #eef2f7; color: #222222; font-family: sans-serif; }
+    header { background: #0d47a1; color: white; padding: 16px 20px; }
+    header a { color: white; text-decoration: none; }
+    header nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    main { max-width: 720px; margin: 32px auto; padding: 0 16px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 2px 8px #0002; padding: 24px; }
+    .notice { padding: 16px; background: #e3f2fd; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('home.home') }}"><strong>八王子市中央図書館 自習室アプリ</strong></a>
+    <nav aria-label="メインメニュー">
+      <a href="{{ url_for('home.home') }}">ホーム</a>
+      <a href="{{ url_for('seats.seats_page') }}">空席</a>
+      <a href="{{ url_for('crowd.crowd_page') }}">混雑</a>
+      <a href="{{ url_for('books.search') }}">検索</a>
+      <a href="{{ url_for('map.floor_map') }}">マップ</a>
+      <a href="{{ url_for('wifi.wifi') }}">Wi-Fi</a>
+      {% if session.get('user') %}
+        <span>{{ session['user']['name'] }}さん</span>
+        <a href="{{ url_for('reservation.history') }}">予約履歴</a>
+        <a href="{{ url_for('study.study_page') }}">学習記録</a>
+        <a href="{{ url_for('profile.profile') }}">プロフィール</a>
+        <a href="{{ url_for('login.logout') }}">ログアウト</a>
+      {% else %}
+        <a href="{{ url_for('login.login') }}">ログイン</a>
+        <a href="{{ url_for('register.register') }}">登録</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    <section class="card">
+      <h1>{{ title }}</h1>
+      <p class="notice">この機能は準備中です。</p>
+      <a href="{{ url_for('home.home') }}">ホームへ戻る</a>
+    </section>
+  </main>
+</body>
+</html>
