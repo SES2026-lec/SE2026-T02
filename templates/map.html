@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>館内マップ | 八王子市中央図書館 自習室アプリ</title>
+  <style>
+    body { margin: 0; background: #eef2f7; color: #222222; font-family: sans-serif; }
+    header { background: #0d47a1; color: white; padding: 16px 20px; }
+    header a { color: white; text-decoration: none; }
+    header nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    main { max-width: 960px; margin: 32px auto; padding: 0 16px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 2px 8px #0002; padding: 24px; }
+    h1, h2 { color: #0d47a1; }
+    .floor-plan { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); align-items: stretch; gap: 12px; }
+    .area { min-width: 0; padding: 16px; border: 1px solid #e3f2fd; border-radius: 8px; }
+    .area h2 { margin: 0 0 14px; }
+    .seat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .seat { display: grid; place-content: center; min-width: 0; min-height: 64px; padding: 4px; border-radius: 5px; text-align: center; font-size: .9rem; }
+    .seat-free { background: #e8f5e9; color: #1b5e20; }
+    .seat-reserved { background: #d6d9de; color: #222222; }
+    .power { display: block; margin-top: 3px; font-size: .75rem; }
+    .aisle { display: grid; place-items: center; writing-mode: vertical-rl; color: #222222; background: #eef2f7; border-radius: 4px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 16px 0 24px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 16px; height: 16px; border-radius: 3px; }
+    .shelves { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; }
+    .shelf { display: grid; place-items: center; min-height: 48px; padding: 4px; border: 1px solid #0d47a1; border-radius: 4px; background: #e3f2fd; color: #0d47a1; font-weight: bold; }
+    .shelf-highlight { outline: 3px solid #0d47a1; outline-offset: 2px; background: #e8f5e9; color: #1b5e20; }
+    .note { margin: 16px 0 0; }
+    @media (max-width: 700px) {
+      main { margin: 20px auto; }
+      .card { padding: 18px; }
+      .floor-plan { grid-template-columns: 1fr; }
+      .aisle { min-height: 28px; writing-mode: horizontal-tb; }
+    }
+    @media (max-width: 420px) {
+      .seat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('home.home') }}"><strong>八王子市中央図書館 自習室アプリ</strong></a>
+    <nav aria-label="メインメニュー">
+      <a href="{{ url_for('home.home') }}">ホーム</a>
+      <a href="{{ url_for('seats.seats_page') }}">空席</a>
+      <a href="{{ url_for('crowd.crowd_page') }}">混雑</a>
+      <a href="{{ url_for('books.search') }}">検索</a>
+      <a href="{{ url_for('map.floor_map') }}">マップ</a>
+      <a href="{{ url_for('wifi.wifi') }}">Wi-Fi</a>
+      {% if session.get('user') %}
+        <span>{{ session['user']['name'] }}さん</span>
+        <a href="{{ url_for('reservation.history') }}">予約履歴</a>
+        <a href="{{ url_for('study.study_page') }}">学習記録</a>
+        <a href="{{ url_for('profile.profile') }}">プロフィール</a>
+        <a href="{{ url_for('login.logout') }}">ログアウト</a>
+      {% else %}
+        <a href="{{ url_for('login.login') }}">ログイン</a>
+        <a href="{{ url_for('register.register') }}">登録</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    <section class="card">
+      <h1>館内マップ</h1>
+      <p>空席状況（{{ checked_at }}時点）</p>
+      <div class="legend" aria-label="席の状態">
+        <span class="legend-item"><span class="swatch seat-free"></span>空席</span>
+        <span class="legend-item"><span class="swatch seat-reserved"></span>予約あり</span>
+      </div>
+      <div class="floor-plan" aria-label="自習室の座席配置">
+        {% for area_name, area_seats in areas.items() %}
+          <section class="area" aria-label="{{ area_name }}エリア">
+            <h2>{{ area_name }}エリア</h2>
+            <div class="seat-grid">
+              {% for seat in area_seats %}
+                <div class="seat {{ 'seat-reserved' if seat.reserved else 'seat-free' }}" aria-label="{{ seat.seat_id }}、{{ '予約あり' if seat.reserved else '空席' }}">
+                  <strong>{{ seat.seat_id }}</strong>
+                  <span class="power">電源{{ 'あり' if seat.outlet else 'なし' }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </section>
+          {% if not loop.last %}<div class="aisle" aria-hidden="true">通路</div>{% endif %}
+        {% endfor %}
+      </div>
+      <h2>本棚</h2>
+      <div class="shelves" aria-label="本棚の配置">
+        {% for shelf in shelves %}
+          <div class="shelf {{ 'shelf-highlight' if shelf == selected_shelf else '' }}" {% if shelf == selected_shelf %}aria-current="location"{% endif %}>棚 {{ shelf }}</div>
+        {% endfor %}
+      </div>
+      {% if selected_shelf %}<p class="note">棚 {{ selected_shelf }} を強調表示しています。</p>{% endif %}
+      <p class="note">※座席と棚の配置は仮のものです。</p>
+    </section>
+  </main>
+</body>
+</html>
