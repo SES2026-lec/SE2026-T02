@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>書籍検索 | 八王子市中央図書館 自習室アプリ</title>
+  <style>
+    body { margin: 0; background: #eef2f7; color: #222222; font-family: sans-serif; }
+    header { background: #0d47a1; color: white; padding: 16px 20px; }
+    header a { color: white; text-decoration: none; }
+    header nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    main { max-width: 900px; margin: 32px auto; padding: 0 16px; }
+    .card { background: white; border-radius: 12px; box-shadow: 0 2px 8px #0002; padding: 24px; }
+    h1 { color: #0d47a1; }
+    form { display: flex; gap: 8px; }
+    input { box-sizing: border-box; min-width: 0; flex: 1; padding: 10px; }
+    button { padding: 10px 18px; border: 0; border-radius: 4px; background: #0d47a1; color: white; cursor: pointer; }
+    table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #e3f2fd; text-align: left; }
+    th { background: #e3f2fd; }
+    .available { color: #1b5e20; }
+    .unavailable { color: #b71c1c; }
+    @media (max-width: 620px) {
+      .table-wrap { overflow-x: auto; }
+      table { min-width: 540px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('home.home') }}"><strong>八王子市中央図書館 自習室アプリ</strong></a>
+    <nav aria-label="メインメニュー">
+      <a href="{{ url_for('home.home') }}">ホーム</a>
+      <a href="{{ url_for('seats.seats_page') }}">空席</a>
+      <a href="{{ url_for('crowd.crowd_page') }}">混雑</a>
+      <a href="{{ url_for('books.search') }}">検索</a>
+      <a href="{{ url_for('map.floor_map') }}">マップ</a>
+      <a href="{{ url_for('wifi.wifi') }}">Wi-Fi</a>
+      {% if session.get('user') %}
+        <span>{{ session['user']['name'] }}さん</span>
+        <a href="{{ url_for('reservation.history') }}">予約履歴</a>
+        <a href="{{ url_for('study.study_page') }}">学習記録</a>
+        <a href="{{ url_for('profile.profile') }}">プロフィール</a>
+        <a href="{{ url_for('login.logout') }}">ログアウト</a>
+      {% else %}
+        <a href="{{ url_for('login.login') }}">ログイン</a>
+        <a href="{{ url_for('register.register') }}">登録</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    <section class="card">
+      <h1>書籍検索</h1>
+      <form method="get" action="{{ url_for('books.search') }}">
+        <input type="search" name="q" value="{{ keyword }}" aria-label="書名・著者・出版社" placeholder="書名・著者・出版社で検索">
+        <button type="submit">検索</button>
+      </form>
+      {% if keyword.strip() %}
+        {% if results %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>書名</th><th>著者</th><th>棚</th><th>貸出状況</th></tr></thead>
+              <tbody>
+                {% for book in results %}
+                  <tr>
+                    <td><a href="{{ url_for('books.book_detail', book_id=book.book_id) }}">{{ book.title }}</a></td>
+                    <td>{{ book.author }}</td>
+                    <td>{{ book.shelf }}</td>
+                    <td class="{{ 'available' if book.available else 'unavailable' }}">{{ '貸出可' if book.available else '貸出中' }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p>見つかりませんでした</p>
+        {% endif %}
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
