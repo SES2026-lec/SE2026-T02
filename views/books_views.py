@@ -1,13 +1,20 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, abort, render_template, request
+
+import books
 
 bp = Blueprint("books", __name__)
 
 
-@bp.route("/search")
+@bp.route("/search", methods=["GET"])
 def search():
-    return render_template("coming_soon.html", title="書籍検索")
+    keyword = request.args.get("q", "")
+    results = books.search_books(keyword)
+    return render_template("search.html", keyword=keyword, results=results)
 
 
 @bp.route("/books/<book_id>")
 def book_detail(book_id):
-    return render_template("coming_soon.html", title="本の詳細")
+    book = books.get_book(book_id)
+    if book is None:
+        abort(404)
+    return render_template("book.html", book=book)
